@@ -12,15 +12,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertMessageSchema } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { SiJava, SiCsharp, SiDotnet, SiPostgresql, SiReact, SiTypescript, SiJavascript, SiHtml5, SiCss3, SiSpringboot } from "react-icons/si";
+import { SiDotnet, SiPostgresql, SiReact, SiTypescript, SiJavascript, SiHtml5, SiCss3, SiSpringboot } from "react-icons/si";
+import { FaJava } from "react-icons/fa";
+import { TbBrandCSharp } from "react-icons/tb";
 import { Github, Linkedin, Mail, ExternalLink, Code2, Database, Layout, Download } from "lucide-react";
 import { Link as ScrollLink } from "react-scroll";
 import type { z } from "zod";
 
 // Mapping skills to icons
 const skillIcons: Record<string, React.ReactNode> = {
-  "Java": <SiJava className="text-[#5382a1]" />,
-  "C#": <SiCsharp className="text-[#9b4993]" />,
+  "Java": <FaJava className="text-[#5382a1]" />,
+  "C#": <TbBrandCSharp className="text-[#9b4993]" />,
   ".NET": <SiDotnet className="text-[#512bd4]" />,
   "PostgreSQL": <SiPostgresql className="text-[#336791]" />,
   "React": <SiReact className="text-[#61dafb]" />,
@@ -137,7 +139,7 @@ export default function Home() {
                   transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
                   className="absolute -top-8 -right-8 bg-white p-4 rounded-xl shadow-lg border flex items-center gap-3"
                 >
-                  <SiJava className="w-8 h-8 text-[#5382a1]" />
+                  <FaJava className="w-8 h-8 text-[#5382a1]" />
                   <span className="font-bold text-slate-700">Java Expert</span>
                 </motion.div>
 
@@ -146,8 +148,8 @@ export default function Home() {
                   transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 1 }}
                   className="absolute -bottom-8 -left-8 bg-white p-4 rounded-xl shadow-lg border flex items-center gap-3"
                 >
-                  <SiDotnet className="w-8 h-8 text-[#512bd4]" />
-                  <span className="font-bold text-slate-700">.NET Core</span>
+                  <TbBrandCSharp className="w-8 h-8 text-[#9b4993]" />
+                  <span className="font-bold text-slate-700">C# .NET</span>
                 </motion.div>
               </div>
             </motion.div>
