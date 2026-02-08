@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { db, pool } from "./db";
 import {
   messages, skills, experiences, projects,
   type Message, type InsertMessage,
@@ -16,8 +16,30 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
-    const [message] = await db.insert(messages).values(insertMessage).returning();
-    return message;
+    try {
+      const [message] = await db.insert(messages).values(insertMessage).returning();
+      return message;
+    } catch (e) {
+      // some drivers (sqlite) don't support `returning()`; fallback to insert + fetch
+      try {
+        const values = { ...insertMessage, createdAt: new Date() } as any;
+        await db.insert(messages).values(values);
+        // If using better-sqlite3 driver, grab last_insert_rowid()
+        if ((db as any).$client && typeof (db as any).$client.prepare === 'function') {
+          const client = (db as any).$client;
+          const row: any = client.prepare('SELECT last_insert_rowid() as id').get();
+          const id = row?.id;
+          if (id) {
+            const rows = await db.select().from(messages).where(eq(messages.id, id));
+            return rows[0] as Message;
+          }
+        }
+        const rows = await db.select().from(messages).orderBy(messages.id.desc).limit(1);
+        return rows[0] as Message;
+      } catch (err) {
+        throw err;
+      }
+    }
   }
 
   async getSkills(): Promise<Skill[]> {
@@ -33,6 +55,80 @@ export class DatabaseStorage implements IStorage {
   }
 
   async seedData(): Promise<void> {
+    // Ensure tables exist (works for sqlite in-memory fallback and Postgres)
+    try {
+      if ((db as any).$client) {
+        const client = (db as any).$client;
+        client.exec(`
+          CREATE TABLE IF NOT EXISTS skills (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            proficiency INTEGER DEFAULT 0
+          );
+
+          CREATE TABLE IF NOT EXISTS experiences (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            company TEXT NOT NULL,
+            period TEXT NOT NULL,
+            description TEXT NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL,
+            tech_stack TEXT[],
+            link TEXT
+          );
+
+          CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+          );
+        `);
+      } else if (pool) {
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS skills (
+            id serial PRIMARY KEY,
+            name text NOT NULL,
+            category text NOT NULL,
+            proficiency integer DEFAULT 0
+          );
+
+          CREATE TABLE IF NOT EXISTS experiences (
+            id serial PRIMARY KEY,
+            title text NOT NULL,
+            company text NOT NULL,
+            period text NOT NULL,
+            description text NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS projects (
+            id serial PRIMARY KEY,
+            title text NOT NULL,
+            description text NOT NULL,
+            tech_stack text[],
+            link text
+          );
+
+          CREATE TABLE IF NOT EXISTS messages (
+            id serial PRIMARY KEY,
+            name text NOT NULL,
+            email text NOT NULL,
+            message text NOT NULL,
+            created_at timestamp DEFAULT now()
+          );
+        `);
+      }
+    } catch (e) {
+      // ignore table-creation errors for now
+    }
+
     const existingSkills = await this.getSkills();
     if (existingSkills.length === 0) {
       await db.insert(skills).values([

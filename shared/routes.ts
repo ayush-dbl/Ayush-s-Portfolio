@@ -51,3 +51,5 @@ export const api = {
     },
   },
 };
+
+export type InsertMessage = z.infer<typeof insertMessageSchema>;

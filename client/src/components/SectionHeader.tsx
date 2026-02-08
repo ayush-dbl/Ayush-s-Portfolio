@@ -4,11 +4,12 @@ interface SectionHeaderProps {
   title: string;
   subtitle?: string;
   centered?: boolean;
+  className?: string;
 }
 
-export function SectionHeader({ title, subtitle, centered = false }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, centered = false, className }: SectionHeaderProps) {
   return (
-    <div className={`mb-12 ${centered ? "text-center" : ""}`}>
+    <div className={`mb-12 ${centered ? "text-center" : ""} ${className ?? ""}`}>
       <motion.h2
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}

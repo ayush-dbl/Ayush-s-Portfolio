@@ -90,14 +90,32 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
+  const host = process.env.HOST || "127.0.0.1";
+
+  // If SKIP_LISTEN is set, don't call listen — useful in restricted environments
+  // or for running initialization (route registration + seeding) without binding sockets.
+  if (process.env.SKIP_LISTEN === "1" || process.env.SKIP_LISTEN === "true") {
+    log(`SKIP_LISTEN enabled — routes registered, not binding to ${host}:${port}`);
+    return;
+  }
+
   httpServer.listen(
     {
       port,
-      host: "0.0.0.0",
+      host,
       reusePort: true,
     },
     () => {
       log(`serving on port ${port}`);
     },
   );
+
+  httpServer.on("error", (err: any) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`Port ${port} is already in use. Try: lsof -i :${port}`);
+    } else {
+      console.error("Server error:", err);
+    }
+    process.exit(1);
+  });
 })();
