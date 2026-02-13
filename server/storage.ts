@@ -4,7 +4,7 @@ import {
   type Message, type InsertMessage,
   type Skill, type Experience, type Project
 } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   createMessage(message: InsertMessage): Promise<Message>;
@@ -34,7 +34,7 @@ export class DatabaseStorage implements IStorage {
             return rows[0] as Message;
           }
         }
-        const rows = await db.select().from(messages).orderBy(messages.id.desc).limit(1);
+        const rows = await db.select().from(messages).orderBy(desc(messages.id)).limit(1);
         return rows[0] as Message;
       } catch (err) {
         throw err;
